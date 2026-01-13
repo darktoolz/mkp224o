@@ -91,6 +91,12 @@ extern struct pfiltervec filters;
 
 extern int flattened;
 
+// Bloom filter for fast pre-filtering
+#include "bloom_filter.h"
+extern bloom_filter_t *global_bloom_filter;
+extern int use_bloom_filter;
+
 extern void filters_init(void);
 extern void filters_add(const char *filter);
 extern size_t filters_count(void);
+extern void filters_build_bloom(void);

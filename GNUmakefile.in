@@ -28,6 +28,8 @@ MAIN_OBJ= \
 	base64_to.c.o \
 	base64_from.c.o \
 	ioutil.c.o \
+	bloom_filter.c.o \
+	ed25519_simd.c.o \
 	$(ED25519_OBJ) \
 	keccak.c.o
 

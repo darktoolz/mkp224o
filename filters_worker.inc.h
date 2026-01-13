@@ -114,6 +114,9 @@ do { \
 
 #define DOFILTER(it,pk,code) \
 do { \
+	/* Bloom filter pre-check for fast rejection */ \
+	if (use_bloom_filter && global_bloom_filter && !bloom_check(global_bloom_filter, pk, PUBLIC_LEN)) \
+		break; \
 	for (it = 0;it < VEC_LENGTH(filters);++it) { \
 		if (unlikely(MATCHFILTER(it,pk))) { \
 			code; \
@@ -126,6 +129,9 @@ do { \
 
 #define DOFILTER(it,pk,code) \
 do { \
+	/* Bloom filter pre-check for fast rejection */ \
+	if (use_bloom_filter && global_bloom_filter && !bloom_check(global_bloom_filter, pk, PUBLIC_LEN)) \
+		break; \
 	for (size_t down = 0,up = VEC_LENGTH(filters);down < up;) { \
 		it = (up + down) / 2; \
 		{ \

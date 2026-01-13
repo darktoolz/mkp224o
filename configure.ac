@@ -144,6 +144,32 @@ then
 	CFLAGS="$CFLAGS -msse2"
 fi
 
+# AVX2 SIMD optimizations
+AC_ARG_ENABLE([simd],
+	[AS_HELP_STRING([--enable-simd],
+		[enable AVX2 SIMD optimizations for parallel key generation @<:@default=yes@:>@])],
+	[], [enable_simd=yes]
+)
+
+if test x"$enable_simd" != x"no"
+then
+	oldcflags_simd="$CFLAGS"
+	CFLAGS="-mavx2"
+	AC_MSG_CHECKING([whether CC supports -mavx2])
+	AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
+		#include <immintrin.h>
+		]], [[
+		__m256i x = _mm256_setzero_si256();
+		]])],
+		[AC_MSG_RESULT([yes])]
+		[CFLAGS="$oldcflags_simd -mavx2"]
+		[MYDEFS="$MYDEFS -DUSE_SIMD"],
+		[AC_MSG_RESULT([no])]
+		[CFLAGS="$oldcflags_simd"]
+		[AC_MSG_WARN([AVX2 not supported, SIMD optimizations disabled])]
+	)
+fi
+
 
 
 AC_ARG_ENABLE([intfilter],

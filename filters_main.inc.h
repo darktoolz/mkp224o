@@ -1,6 +1,11 @@
 
 #include "filters_common.inc.h"
 #include "ifilter_bitsum.h"
+#include "bloom_filter.h"
+
+// Global bloom filter for fast pre-filtering
+bloom_filter_t *global_bloom_filter = NULL;
+int use_bloom_filter = 1;
 
 #ifdef INTFILTER
 
@@ -470,6 +475,54 @@ static bool loadfilterfile(const char *fname)
 	fclose(f);
 	if (fe != 0) {
 		fprintf(stderr,"failure while reading filter file \"%s\": %s\n",fname,strerror(fe));
+		return false;
+	}
+	return true;
+}
+
+// Build bloom filter from all loaded filters for fast pre-filtering
+void filters_build_bloom(void)
+{
+	if (!use_bloom_filter)
+		return;
+	
+	if (!global_bloom_filter) {
+		global_bloom_filter = (bloom_filter_t *)malloc(sizeof(bloom_filter_t));
+		if (!global_bloom_filter || bloom_init(global_bloom_filter) < 0) {
+			fprintf(stderr,"WARNING: failed to allocate bloom filter, disabling\n");
+			use_bloom_filter = 0;
+			if (global_bloom_filter) {
+				free(global_bloom_filter);
+				global_bloom_filter = NULL;
+			}
+			return;
+		}
+	}
+	
+	// Add all filters to bloom filter
+#ifdef NEEDBINFILTER
+	for (size_t i = 0; i < VEC_LENGTH(filters); ++i) {
+		const struct binfilter *bf = &VEC_BUF(filters, i);
+		// Add the filter pattern to bloom filter
+		bloom_add(global_bloom_filter, bf->f, bf->len + 1);
+	}
+#endif
+	
+#ifdef PCRE2FILTER
+	// For PCRE2, we can't use bloom filter effectively
+	use_bloom_filter = 0;
+	bloom_free(global_bloom_filter);
+	free(global_bloom_filter);
+	global_bloom_filter = NULL;
+#endif
+	
+	if (use_bloom_filter && !quietflag) {
+		double fpr = bloom_false_positive_rate(global_bloom_filter);
+		fprintf(stderr,"bloom filter initialized with %zu patterns (est. FPR: %.2f%%)\n",
+			global_bloom_filter->count, fpr * 100.0);
+	}
+}
+
 		return false;
 	}
 	return true;

@@ -577,6 +577,9 @@ int main(int argc,char **argv)
 
 	filters_prepare();
 
+	// Build bloom filter for fast pre-filtering
+	filters_build_bloom();
+
 	filters_print();
 
 #ifdef STATISTICS
